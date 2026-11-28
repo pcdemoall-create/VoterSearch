@@ -1,0 +1,108 @@
+<!DOCTYPE html>
+<html lang="bn">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>ভোটার তালিকা অনুসন্ধান</title>
+    <style>
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background-color: #f4f7f6;
+            margin: 0;
+            padding: 20px;
+            display: flex;
+            justify-content: center;
+        }
+        .container {
+            width: 100%;
+            max-width: 700px;
+            background: white;
+            padding: 25px;
+            border-radius: 10px;
+            box-shadow: 0 4px 10px rgba(0,0,0,0.1);
+        }
+        h2 {
+            text-align: center;
+            color: #2c3e50;
+        }
+        input[type="text"] {
+            width: 100%;
+            padding: 12px;
+            font-size: 16px;
+            border: 2px solid #3498db;
+            border-radius: 6px;
+            box-sizing: border-box;
+            margin-bottom: 15px;
+        }
+        .status {
+            font-size: 14px;
+            color: #555;
+            margin-bottom: 10px;
+        }
+        .result-item {
+            background: #ecf0f1;
+            padding: 12px;
+            margin-bottom: 8px;
+            border-left: 4px solid #3498db;
+            border-radius: 4px;
+            font-size: 15px;
+            line-height: 1.5;
+        }
+    </style>
+</head>
+<body>
+
+<div class="container">
+    <h2>ভোটার তথ্য অনুসন্ধান</h2>
+    <input type="text" id="searchInput" placeholder="নাম, পিতার নাম বা ভোটার নম্বর লিখে খুঁজুন..." onkeyup="searchVoter()">
+    <div class="status" id="statusText">ডাটা লোড হচ্ছে, অপেক্ষা করুন...</div>
+    <div id="results"></div>
+</div>
+
+<script>
+    let voterLines = [];
+
+    // voters.txt ফাইল থেকে ডাটা লোড করা
+    fetch('voters.txt')
+        .then(response => {
+            if (!response.ok) throw new Error("ফাইল পাওয়া যায়নি");
+            return response.text();
+        })
+        .then(data => {
+            // ফাইলের প্রতিটি লাইন আলাদা করা
+            voterLines = data.split('\n').filter(line => line.trim() !== '');
+            document.getElementById('statusText').innerText = `মোট ${voterLines.length} জনের তথ্য লোড হয়েছে। সার্চ করতে উপরে লিখুন।`;
+        })
+        .catch(error => {
+            document.getElementById('statusText').innerText = "ত্রুটি: voters.txt ফাইলটি লোড করা যায়নি। লাইভ সার্ভার বা হোস্টিং ব্যবহার করুন।";
+            console.error(error);
+        });
+
+    // সার্চ ফাংশন
+    function searchVoter() {
+        const query = document.getElementById('searchInput').value.toLowerCase().trim();
+        const resultsDiv = document.getElementById('results');
+        resultsDiv.innerHTML = '';
+
+        if (query.length < 2) {
+            document.getElementById('statusText').innerText = "অনুসন্ধানের জন্য কমপক্ষে ২টি অক্ষর লিখুন...";
+            return;
+        }
+
+        // মিলে যাওয়া লাইনগুলো খুঁজে বের করা
+        const matches = voterLines.filter(line => line.toLowerCase().includes(query));
+
+        document.getElementById('statusText').innerText = `পাওয়া গেছে: ${matches.length} টি ফলাফল`;
+
+        // সর্বোচ্চ ৫০টি রেজাল্ট দেখানো (যাতে ব্রাউজার স্লো না হয়)
+        matches.slice(0, 50).forEach(match => {
+            const div = document.createElement('div');
+            div.className = 'result-item';
+            div.textContent = match;
+            resultsDiv.appendChild(div);
+        });
+    }
+</script>
+
+</body>
+</html>
